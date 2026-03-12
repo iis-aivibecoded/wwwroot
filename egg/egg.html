@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>low quality egg</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "nipplejs": "https://esm.sh/nipplejs@0.9.0"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="canvas" width="420" height="760" aria-hidden="true"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div id="quality">Quality: <span id="qval">Low</span></div>
+    <div class="buttons">
+      <button id="poke" title="Poke the egg">Poke</button>
+      <button id="shake" title="Shake the egg">Shake</button>
+      <button id="reset" title="Reset">Reset</button>
+    </div>
+  </div>
+
+  <!-- background loop (play triggered by first interaction) -->
+  <audio id="bgm" src="StereoMadness.mp3" loop preload="auto" aria-hidden="true"></audio>
+
+  <!-- subtle watermark -->
+  <div id="watermark" aria-hidden="true">LEBRON JAMES</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

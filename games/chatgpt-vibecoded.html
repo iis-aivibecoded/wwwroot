@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Catch the Ball</title>
+
+<style>
+body{
+    text-align:center;
+    font-family:Arial;
+    background:#222;
+    color:white;
+}
+
+canvas{
+    background:black;
+    border:2px solid white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Catch the Ball</h1>
+<p>Use ← and → arrow keys to move</p>
+<p>Score: <span id="score">0</span></p>
+
+<canvas id="game" width="400" height="500"></canvas>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let paddle = {
+    x:160,
+    y:460,
+    width:80,
+    height:10,
+    speed:7
+};
+
+let ball = {
+    x:Math.random()*380,
+    y:0,
+    radius:10,
+    speed:3
+};
+
+let score = 0;
+let right = false;
+let left = false;
+let gameOver = false;
+
+document.addEventListener("keydown", e=>{
+    if(e.key === "ArrowRight") right = true;
+    if(e.key === "ArrowLeft") left = true;
+});
+
+document.addEventListener("keyup", e=>{
+    if(e.key === "ArrowRight") right = false;
+    if(e.key === "ArrowLeft") left = false;
+});
+
+function update(){
+
+    if(gameOver) return;
+
+    if(right) paddle.x += paddle.speed;
+    if(left) paddle.x -= paddle.speed;
+
+    if(paddle.x < 0) paddle.x = 0;
+    if(paddle.x + paddle.width > canvas.width)
+        paddle.x = canvas.width - paddle.width;
+
+    ball.y += ball.speed;
+
+    // Catch ball
+    if(ball.y + ball.radius >= paddle.y &&
+       ball.x > paddle.x &&
+       ball.x < paddle.x + paddle.width){
+
+        score++;
+        document.getElementById("score").textContent = score;
+
+        ball.y = 0;
+        ball.x = Math.random()*380;
+    }
+
+    // Miss ball
+    if(ball.y > canvas.height){
+        gameOver = true;
+        alert("Game Over! Score: " + score);
+    }
+}
+
+function draw(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // paddle
+    ctx.fillStyle = "white";
+    ctx.fillRect(paddle.x,paddle.y,paddle.width,paddle.height);
+
+    // ball
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2);
+    ctx.fill();
+}
+
+function gameLoop(){
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>

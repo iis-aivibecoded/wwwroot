@@ -1,0 +1,102 @@
+:root{
+  --bg: #f3f5f6;
+  --text: #0e1112;
+  --muted: #6b6f73;
+  --accent: linear-gradient(90deg,#cfd6da,#e9edf0); /* used as metallic sheen */
+  --accent-color: #8b9498;
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#eef2f4,#f7f9fa);
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+.container{
+  text-align:center;
+  padding:28px;
+  max-width:520px;
+  width:90%;
+  border-radius:12px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(245,247,249,0.6));
+  box-shadow:
+    0 6px 20px rgba(10,10,10,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.6),
+    inset 0 -6px 18px rgba(139,148,152,0.03);
+  border:1px solid rgba(140,150,154,0.15);
+  backdrop-filter: blur(4px);
+}
+
+h1{margin:0 0 10px;font-size:20px;font-weight:700}
+.muted{color:var(--muted);margin:0 0 18px}
+
+.hero-img{
+  width:100%;
+  max-width:420px;
+  height:auto;
+  display:block;
+  margin:12px auto;
+  border-radius:8px;
+  box-shadow:0 6px 30px rgba(10,10,10,0.06), inset 0 1px 0 rgba(255,255,255,0.4);
+  object-fit:cover;
+  border:1px solid rgba(255,255,255,0.06);
+}
+
+.controls{display:flex;gap:12px;justify-content:center;align-items:center}
+/* simple link-as-button for SCS redirect */
+.btn-link{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 12px;
+  border-radius:8px;
+  border:1px solid rgba(140,150,154,0.12);
+  background:linear-gradient(180deg, rgba(255,255,255,0.35), rgba(240,243,245,0.35));
+  color:var(--accent-color);
+  text-decoration:none;
+  cursor:pointer;
+}
+.btn-link:hover{border-color:var(--accent); color:var(--accent)}
+
+/* new: progress bar */
+.progress{
+  width:100%;
+  max-width:420px;
+  height:8px;
+  background:#eee;
+  border-radius:999px;
+  margin:12px auto 6px;
+  overflow:hidden;
+}
+#progress-fill{
+  height:100%;
+  width:100%;
+  transform-origin:left;
+  transform:scaleX(1);
+  background:var(--accent);
+  transition:transform 1s linear;
+}
+/* audio button styling */
+.audio-btn{
+  background:transparent;
+  border:1px solid #ddd;
+  padding:8px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  color:var(--text);
+}
+.audio-btn[aria-pressed="true"]{border-color:var(--accent)}
+
+.link{
+  color:var(--accent);
+  text-decoration:none;
+  font-weight:600;
+}

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👾 Space Invaders</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #020811;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Courier New', monospace;
+    user-select: none;
+  }
+  h1 {
+    color: #00ffcc;
+    font-size: 22px;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+    text-shadow: 0 0 16px #00ffcc;
+  }
+  #wrap {
+    position: relative;
+    border: 2px solid #00ffcc;
+    box-shadow: 0 0 30px #00ffcc44, 0 0 60px #00ffcc22;
+  }
+  canvas { display: block; }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(2,8,17,0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  #overlay h2 {
+    font-size: 32px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+    text-shadow: 0 0 20px currentColor;
+  }
+  #overlay p { color: #aaffee; font-size: 15px; margin-bottom: 8px; }
+  #overlay .keys { color: #888; font-size: 13px; line-height: 1.9; margin-bottom: 20px; text-align: center; }
+  #overlay button {
+    margin-top: 8px;
+    padding: 10px 32px;
+    background: transparent;
+    border: 2px solid #00ffcc;
+    color: #00ffcc;
+    font-size: 16px;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    letter-spacing: 2px;
+    box-shadow: 0 0 12px #00ffcc66;
+    transition: background 0.2s;
+  }
+  #overlay button:hover { background: #00ffcc22; }
+  #controls {
+    display: flex;
+    gap: 16px;
+    margin-top: 18px;
+  }
+  .cbtn {
+    width: 64px; height: 64px;
+    font-size: 22px;
+    background: #00ffcc22;
+    border: 2px solid #00ffcc55;
+    color: #00ffcc;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: monospace;
+    touch-action: none;
+  }
+  .cbtn.fire {
+    background: #ff336622;
+    border-color: #ff336655;
+    color: #ff3366;
+  }
+  #hint { color: #223; font-size: 11px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>👾 SPACE INVADERS</h1>
+<div id="wrap">
+  <canvas id="c" width="480" height="600"></canvas>
+  <div id="overlay">
+    <h2 style="color:#00ffcc">👾 SPACE INVADERS</h2>
+    <p>Destroy all aliens before they reach you!</p>
+    <div class="keys">← → or A/D to move<br>SPACE or W/↑ to shoot</div>
+    <button id="startBtn">▶ START GAME</button>
+  </div>
+</div>
+<div id="controls">
+  <button class="cbtn" id="btnL">◀</button>
+  <button class="cbtn fire" id="btnFire">🔥</button>
+  <button class="cbtn" id="btnR">▶</button>
+</div>
+<div id="hint">keyboard or tap buttons to play</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const W = 480, H = 600;
+const PLAYER_W = 40, PLAYER_H = 32;
+const ENEMY_W = 36, ENEMY_H = 28;
+const BW = 4, BH = 16;
+const STAR_COUNT = 80;
+
+let state;
+const keys = {};
+
+function generateStars() {
+  return Array.from({length: STAR_COUNT}, (_, i) => ({
+    x: Math.random() * W, y: Math.random() * H,
+    size: Math.random() * 2 + 0.5,
+    speed: Math.random() * 1.5 + 0.3,
+    opacity: Math.random() * 0.8 + 0.2
+  }));
+}
+
+function initEnemies() {
+  const rows = [60, 100, 140];
+  const enemies = [];
+  rows.forEach(rowY => {
+    for (let i = 0; i < 7; i++) {
+      enemies.push({ x: 40 + i * 60, y: rowY, alive: true });
+    }
+  });
+  return enemies;
+}
+
+function resetState() {
+  state = {
+    player: { x: W/2 - PLAYER_W/2, y: H - 70 },
+    bullets: [], enemyBullets: [],
+    enemies: initEnemies(),
+    stars: generateStars(),
+    explosions: [],
+    score: 0, lives: 3,
+    gameOver: false, won: false,
+    shootCooldown: 0,
+    enemyDir: 1, enemyMoveTimer: 0,
+    enemyShootTimer: 0,
+    playerFlash: 0,
+    phase: 'playing'
+  };
+}
+
+// --- Draw functions ---
+function drawPlayer(x, y) {
+  ctx.fillStyle = '#00ffcc';
+  ctx.fillRect(x+14, y+10, 12, 18);
+  ctx.fillStyle = '#88ffee';
+  ctx.fillRect(x+17, y+6, 6, 8);
+  ctx.fillStyle = '#00ffcc';
+  ctx.fillRect(x+2, y+18, 12, 8);
+  ctx.fillRect(x, y+22, 6, 4);
+  ctx.fillRect(x+26, y+18, 12, 8);
+  ctx.fillRect(x+34, y+22, 6, 4);
+  ctx.fillStyle = '#ff6600';
+  ctx.fillRect(x+16, y+27, 8, 5);
+  ctx.fillStyle = '#ffcc00';
+  ctx.fillRect(x+18, y+29, 4, 4);
+}
+
+function drawEnemy(x, y, flash) {
+  ctx.fillStyle = flash ? '#ffffff' : '#ff3366';
+  ctx.fillRect(x+10, y+6, 16, 14);
+  ctx.fillStyle = flash ? '#ffffff' : '#ff6699';
+  ctx.fillRect(x+13, y+2, 10, 7);
+  ctx.fillStyle = flash ? '#ff3366' : '#ffff00';
+  ctx.fillRect(x+14, y+5, 3, 3);
+  ctx.fillRect(x+19, y+5, 3, 3);
+  ctx.fillStyle = flash ? '#ffffff' : '#ff3366';
+  ctx.fillRect(x+2, y+14, 8, 4);
+  ctx.fillRect(x, y+18, 4, 4);
+  ctx.fillRect(x+6, y+18, 4, 4);
+  ctx.fillRect(x+26, y+14, 8, 4);
+  ctx.fillRect(x+28, y+18, 4, 4);
+  ctx.fillRect(x+22, y+18, 4, 4);
+  ctx.fillRect(x+12, y+20, 4, 6);
+  ctx.fillRect(x+20, y+20, 4, 6);
+}
+
+function drawBullet(x, y) {
+  const g = ctx.createLinearGradient(x, y+BH, x, y);
+  g.addColorStop(0, '#00ffcc'); g.addColorStop(1, '#ffffff');
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, BW, BH);
+  ctx.fillStyle = 'rgba(0,255,200,0.3)';
+  ctx.fillRect(x-2, y, 8, BH);
+}
+
+function drawEnemyBullet(x, y) {
+  const g = ctx.createLinearGradient(x, y, x, y+BH);
+  g.addColorStop(0, '#ff3366'); g.addColorStop(1, '#ffcc00');
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, BW, BH);
+  ctx.fillStyle = 'rgba(255,50,100,0.3)';
+  ctx.fillRect(x-2, y, 8, BH);
+}
+
+function drawExplosion(x, y, frame) {
+  const colors = ['#ffff00','#ff6600','#ff3300','#ff9900'];
+  const r = frame * 4;
+  for (let i = 0; i < 6; i++) {
+    const a = (i/6)*Math.PI*2;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(x + Math.cos(a)*r - 3, y + Math.sin(a)*r - 3, 6, 6);
+  }
+  ctx.fillStyle = `rgba(255,200,0,${0.8 - frame*0.1})`;
+  ctx.fillRect(x - r/2, y - r/2, r, r);
+}
+
+// --- Game loop ---
+function tick() {
+  const s = state;
+  ctx.fillStyle = '#050a1a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars
+  s.stars.forEach(star => {
+    star.y += star.speed;
+    if (star.y > H) star.y = 0;
+    ctx.fillStyle = `rgba(255,255,255,${star.opacity})`;
+    ctx.fillRect(star.x, star.y, star.size, star.size);
+  });
+
+  if (s.phase !== 'playing') { requestAnimationFrame(tick); return; }
+
+  // Player move
+  if (keys['ArrowLeft'] || keys['KeyA']) s.player.x = Math.max(0, s.player.x - 4);
+  if (keys['ArrowRight'] || keys['KeyD']) s.player.x = Math.min(W - PLAYER_W, s.player.x + 4);
+
+  // Shoot
+  if (s.shootCooldown > 0) s.shootCooldown--;
+  if ((keys['Space'] || keys['ArrowUp'] || keys['KeyW']) && s.shootCooldown === 0) {
+    s.bullets.push({ x: s.player.x + PLAYER_W/2 - BW/2, y: s.player.y - 10 });
+    s.shootCooldown = 18;
+  }
+
+  // Move bullets
+  s.bullets = s.bullets.filter(b => { b.y -= 9; return b.y > -BH; });
+  s.enemyBullets = s.enemyBullets.filter(b => { b.y += 5; return b.y < H; });
+
+  // Enemy movement
+  const alive = s.enemies.filter(e => e.alive);
+  const spd = Math.max(8, 50 - alive.length * 1.5);
+  s.enemyMoveTimer++;
+  if (s.enemyMoveTimer >= spd) {
+    s.enemyMoveTimer = 0;
+    let hitWall = false;
+    alive.forEach(e => { e.x += s.enemyDir * 12; if (e.x <= 0 || e.x >= W - ENEMY_W) hitWall = true; });
+    if (hitWall) { s.enemyDir *= -1; alive.forEach(e => e.y += 18); }
+  }
+
+  // Enemy shoot
+  s.enemyShootTimer++;
+  if (s.enemyShootTimer > 60 && alive.length > 0) {
+    if (Math.random() < 0.35) {
+      const sh = alive[Math.floor(Math.random() * alive.length)];
+      s.enemyBullets.push({ x: sh.x + ENEMY_W/2 - 2, y: sh.y + ENEMY_H });
+    }
+    s.enemyShootTimer = 0;
+  }
+
+  // Bullet vs enemy
+  for (let bi = s.bullets.length - 1; bi >= 0; bi--) {
+    const b = s.bullets[bi];
+    for (let ei = 0; ei < s.enemies.length; ei++) {
+      const e = s.enemies[ei];
+      if (!e.alive) continue;
+      if (b.x < e.x+ENEMY_W && b.x+BW > e.x && b.y < e.y+ENEMY_H && b.y+BH > e.y) {
+        e.alive = false;
+        s.bullets.splice(bi, 1);
+        s.score += 10;
+        s.explosions.push({ x: e.x+ENEMY_W/2, y: e.y+ENEMY_H/2, frame: 0 });
+        break;
+      }
+    }
+  }
+
+  // Enemy bullet vs player
+  if (s.playerFlash > 0) {
+    s.playerFlash--;
+  } else {
+    for (let bi = s.enemyBullets.length - 1; bi >= 0; bi--) {
+      const b = s.enemyBullets[bi];
+      const px = s.player.x, py = s.player.y;
+      if (b.x < px+PLAYER_W && b.x+BW > px && b.y < py+PLAYER_H && b.y+BH > py) {
+        s.enemyBullets.splice(bi, 1);
+        s.lives--;
+        s.playerFlash = 60;
+        s.explosions.push({ x: px+PLAYER_W/2, y: py+PLAYER_H/2, frame: 0 });
+        if (s.lives <= 0) endGame(false);
+      }
+    }
+  }
+
+  // Enemy reaches bottom
+  alive.forEach(e => { if (e.y + ENEMY_H >= s.player.y) endGame(false); });
+
+  // Win
+  if (alive.length === 0 && s.phase === 'playing') endGame(true);
+
+  // Draw enemies
+  s.enemies.forEach(e => { if (e.alive) drawEnemy(e.x, e.y, false); });
+
+  // Draw bullets
+  s.bullets.forEach(b => drawBullet(b.x, b.y));
+  s.enemyBullets.forEach(b => drawEnemyBullet(b.x, b.y));
+
+  // Draw player
+  if (s.playerFlash === 0 || Math.floor(s.playerFlash/6) % 2 === 0) drawPlayer(s.player.x, s.player.y);
+
+  // Explosions
+  s.explosions = s.explosions.filter(ex => { drawExplosion(ex.x, ex.y, ex.frame); ex.frame++; return ex.frame < 10; });
+
+  // HUD
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.fillStyle = '#00ffcc';
+  ctx.fillText('SCORE: ' + s.score, 10, 22);
+  ctx.fillStyle = '#ff6699';
+  ctx.fillText('LIVES: ' + '♥ '.repeat(Math.max(0, s.lives)), W - 110, 22);
+
+  // Scanlines
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  for (let i = 0; i < H; i += 3) ctx.fillRect(0, i, W, 1);
+
+  requestAnimationFrame(tick);
+}
+
+function endGame(won) {
+  state.phase = 'over';
+  overlay.style.display = 'flex';
+  overlay.innerHTML = `
+    <h2 style="color:${won ? '#ffcc00' : '#ff3366'}">${won ? '🏆 YOU WIN!' : 'GAME OVER'}</h2>
+    <p>Score: ${state.score}</p>
+    <button id="startBtn">↩ PLAY AGAIN</button>
+  `;
+  document.getElementById('startBtn').addEventListener('click', startGame);
+}
+
+function startGame() {
+  resetState();
+  overlay.style.display = 'none';
+}
+
+// --- Input ---
+document.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') e.preventDefault(); });
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// Mobile buttons
+const btnL = document.getElementById('btnL');
+const btnR = document.getElementById('btnR');
+const btnFire = document.getElementById('btnFire');
+btnL.addEventListener('pointerdown', () => keys['ArrowLeft'] = true);
+btnL.addEventListener('pointerup', () => keys['ArrowLeft'] = false);
+btnL.addEventListener('pointerleave', () => keys['ArrowLeft'] = false);
+btnR.addEventListener('pointerdown', () => keys['ArrowRight'] = true);
+btnR.addEventListener('pointerup', () => keys['ArrowRight'] = false);
+btnR.addEventListener('pointerleave', () => keys['ArrowRight'] = false);
+btnFire.addEventListener('pointerdown', () => keys['Space'] = true);
+btnFire.addEventListener('pointerup', () => keys['Space'] = false);
+btnFire.addEventListener('pointerleave', () => keys['Space'] = false);
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+
+// Init stars for bg animation before game starts
+state = { stars: generateStars(), phase: 'menu' };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
